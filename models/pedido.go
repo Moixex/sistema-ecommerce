@@ -66,3 +66,8 @@ func (p Pedido) GetCantidad() int {
 func (p Pedido) GetTotal() float64 {
 	return p.total
 }
+
+// CalcularTotal calcula el importe total del pedido.
+func (p Pedido) CalcularTotal() float64 {
+	return p.total
+}

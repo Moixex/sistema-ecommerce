@@ -282,7 +282,10 @@ func crearPedido() {
 	fmt.Println("Cliente:", cliente.GetNombre())
 	fmt.Println("Producto:", pedido.GetNombreProducto())
 	fmt.Println("Cantidad:", pedido.GetCantidad())
-	fmt.Printf("Total: $%.2f\n", pedido.GetTotal())
+
+	totalCalculado := models.CalcularImporte(pedido)
+
+	fmt.Printf("Total: $%.2f\n", totalCalculado)
 }
 
 // Muestra el historial de pedidos.
