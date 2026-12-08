@@ -1,4 +1,3 @@
-
 package main
 
 import (
@@ -18,12 +17,14 @@ var pedidos []models.Pedido
 
 var lector = bufio.NewReader(os.Stdin)
 
+// Lee los datos ingresados por el usuario.
 func leerTexto(mensaje string) string {
 	fmt.Print(mensaje)
 	texto, _ := lector.ReadString('\n')
 	return strings.TrimSpace(texto)
 }
 
+// Registra un producto utilizando encapsulación.
 func registrarProducto() {
 	fmt.Println("\n--- REGISTRAR PRODUCTO ---")
 
@@ -34,49 +35,83 @@ func registrarProducto() {
 	precio, err1 := strconv.ParseFloat(precioTexto, 64)
 	stock, err2 := strconv.Atoi(stockTexto)
 
-	if nombre == "" || err1 != nil || err2 != nil || precio <= 0 || stock < 0 {
+	if nombre == "" || err1 != nil || err2 != nil {
 		fmt.Println("Datos incorrectos.")
 		return
 	}
 
-	producto := models.Producto{
-		ID:     len(productos) + 1,
-		Nombre: nombre,
-		Precio: precio,
-		Stock:  stock,
+	producto, err := models.NuevoProducto(
+		len(productos)+1,
+		nombre,
+		precio,
+		stock,
+	)
+
+	if err != nil {
+		fmt.Println("Error:", err)
+		return
 	}
 
-	productos = services.RegistrarProducto(productos, producto)
+	nuevosProductos, err := services.RegistrarProducto(productos, producto)
+
+	if err != nil {
+		fmt.Println("Error:", err)
+		return
+	}
+
+	productos = nuevosProductos
 	fmt.Println("Producto registrado correctamente.")
 }
 
+// Muestra los productos registrados.
 func listarProductos() {
 	fmt.Println("\n--- LISTA DE PRODUCTOS ---")
 
+	if len(productos) == 0 {
+		fmt.Println("No hay productos registrados.")
+		return
+	}
+
 	for _, p := range services.ListarProductos(productos) {
 		fmt.Printf("ID: %d | %s | $%.2f | Stock: %d\n",
-			p.ID, p.Nombre, p.Precio, p.Stock)
+			p.GetID(),
+			p.GetNombre(),
+			p.GetPrecio(),
+			p.GetStock(),
+		)
 	}
+}
+
+// Busca un producto por su nombre.
+func buscarProducto() {
+	fmt.Println("\n--- BUSCAR PRODUCTO ---")
+
+	nombre := leerTexto("Nombre del producto: ")
+
+	producto, err := services.BuscarProducto(productos, nombre)
+
+	if err != nil {
+		fmt.Println("Error:", err)
+		return
+	}
+
+	fmt.Printf("ID: %d | %s | $%.2f | Stock: %d\n",
+		producto.GetID(),
+		producto.GetNombre(),
+		producto.GetPrecio(),
+		producto.GetStock(),
+	)
+}
+
+// Actualiza el inventario de un producto.
+func actualizarInventario() {
+	fmt.Println("\n--- ACTUALIZAR INVENTARIO ---")
 
 	if len(productos) == 0 {
 		fmt.Println("No hay productos registrados.")
+		return
 	}
-}
 
-func buscarProducto() {
-	nombre := leerTexto("Nombre del producto: ")
-
-	producto, encontrado := services.BuscarProducto(productos, nombre)
-
-	if encontrado {
-		fmt.Printf("ID: %d | %s | $%.2f | Stock: %d\n",
-			producto.ID, producto.Nombre, producto.Precio, producto.Stock)
-	} else {
-		fmt.Println("Producto no encontrado.")
-	}
-}
-
-func actualizarInventario() {
 	listarProductos()
 
 	idTexto := leerTexto("ID del producto: ")
@@ -85,21 +120,27 @@ func actualizarInventario() {
 	stockTexto := leerTexto("Nueva cantidad: ")
 	stock, err2 := strconv.Atoi(stockTexto)
 
-	if err1 != nil || err2 != nil || stock < 0 {
+	if err1 != nil || err2 != nil {
 		fmt.Println("Datos inválidos.")
 		return
 	}
 
-	nuevosProductos, actualizado := services.ActualizarInventario(productos, id, stock)
+	nuevosProductos, err := services.ActualizarInventario(
+		productos,
+		id,
+		stock,
+	)
 
-	if actualizado {
-		productos = nuevosProductos
-		fmt.Println("Inventario actualizado correctamente.")
-	} else {
-		fmt.Println("Producto no encontrado.")
+	if err != nil {
+		fmt.Println("Error:", err)
+		return
 	}
+
+	productos = nuevosProductos
+	fmt.Println("Inventario actualizado correctamente.")
 }
 
+// Registra un cliente utilizando encapsulación.
 func registrarCliente() {
 	fmt.Println("\n--- REGISTRAR CLIENTE ---")
 
@@ -107,22 +148,30 @@ func registrarCliente() {
 	correo := leerTexto("Correo: ")
 	telefono := leerTexto("Teléfono: ")
 
-	if nombre == "" || correo == "" || telefono == "" || !strings.Contains(correo, "@") {
-		fmt.Println("Datos incorrectos.")
+	cliente, err := models.NuevoCliente(
+		len(clientes)+1,
+		nombre,
+		correo,
+		telefono,
+	)
+
+	if err != nil {
+		fmt.Println("Error:", err)
 		return
 	}
 
-	cliente := models.Cliente{
-		ID:       len(clientes) + 1,
-		Nombre:   nombre,
-		Correo:   correo,
-		Telefono: telefono,
+	nuevosClientes, err := services.RegistrarCliente(clientes, cliente)
+
+	if err != nil {
+		fmt.Println("Error:", err)
+		return
 	}
 
-	clientes = services.RegistrarCliente(clientes, cliente)
+	clientes = nuevosClientes
 	fmt.Println("Cliente registrado correctamente.")
 }
 
+// Lista los clientes registrados.
 func listarClientes() {
 	fmt.Println("\n--- LISTA DE CLIENTES ---")
 
@@ -133,10 +182,15 @@ func listarClientes() {
 
 	for _, c := range services.ListarClientes(clientes) {
 		fmt.Printf("ID: %d | Nombre: %s | Correo: %s | Teléfono: %s\n",
-			c.ID, c.Nombre, c.Correo, c.Telefono)
+			c.GetID(),
+			c.GetNombre(),
+			c.GetCorreo(),
+			c.GetTelefono(),
+		)
 	}
 }
 
+// Crea un pedido y descuenta las unidades del inventario.
 func crearPedido() {
 	fmt.Println("\n--- CREAR PEDIDO ---")
 
@@ -146,6 +200,7 @@ func crearPedido() {
 	}
 
 	listarClientes()
+
 	clienteTexto := leerTexto("ID del cliente: ")
 	clienteID, err := strconv.Atoi(clienteTexto)
 
@@ -154,10 +209,10 @@ func crearPedido() {
 		return
 	}
 
-	cliente, encontrado := services.BuscarCliente(clientes, clienteID)
+	cliente, err := services.BuscarCliente(clientes, clienteID)
 
-	if !encontrado {
-		fmt.Println("Cliente no encontrado.")
+	if err != nil {
+		fmt.Println("Error:", err)
 		return
 	}
 
@@ -179,42 +234,58 @@ func crearPedido() {
 		return
 	}
 
-	nuevosProductos, total, realizado := services.CrearPedido(productos, id, cantidad)
+	nuevosProductos, total, err := services.CrearPedido(
+		productos,
+		id,
+		cantidad,
+	)
 
-	if !realizado {
-		fmt.Println("No se pudo realizar el pedido.")
+	if err != nil {
+		fmt.Println("Error:", err)
 		return
 	}
 
 	var nombreProducto string
 
 	for _, p := range productos {
-		if p.ID == id {
-			nombreProducto = p.Nombre
+		if p.GetID() == id {
+			nombreProducto = p.GetNombre()
 			break
 		}
 	}
 
-	productos = nuevosProductos
+	pedido, err := models.NuevoPedido(
+		len(pedidos)+1,
+		cliente.GetID(),
+		id,
+		nombreProducto,
+		cantidad,
+		total,
+	)
 
-	pedido := models.Pedido{
-		ID:             len(pedidos) + 1,
-		ClienteID:      cliente.ID,
-		ProductoID:     id,
-		NombreProducto: nombreProducto,
-		Cantidad:       cantidad,
-		Total:          total,
+	if err != nil {
+		fmt.Println("Error:", err)
+		return
 	}
 
-	pedidos = services.RegistrarPedido(pedidos, pedido)
+	nuevosPedidos, err := services.RegistrarPedido(pedidos, pedido)
+
+	if err != nil {
+		fmt.Println("Error:", err)
+		return
+	}
+
+	productos = nuevosProductos
+	pedidos = nuevosPedidos
 
 	fmt.Println("\nPEDIDO GENERADO CORRECTAMENTE")
-	fmt.Println("Cliente:", cliente.Nombre)
-	fmt.Println("Producto:", nombreProducto)
-	fmt.Println("Cantidad:", cantidad)
-	fmt.Printf("Total: $%.2f\n", total)
+	fmt.Println("Cliente:", cliente.GetNombre())
+	fmt.Println("Producto:", pedido.GetNombreProducto())
+	fmt.Println("Cantidad:", pedido.GetCantidad())
+	fmt.Printf("Total: $%.2f\n", pedido.GetTotal())
 }
 
+// Muestra el historial de pedidos.
 func listarPedidos() {
 	fmt.Println("\n--- HISTORIAL DE PEDIDOS ---")
 
@@ -225,10 +296,16 @@ func listarPedidos() {
 
 	for _, p := range services.ListarPedidos(pedidos) {
 		fmt.Printf("Pedido: %d | Cliente: %d | Producto: %s | Cantidad: %d | Total: $%.2f\n",
-			p.ID, p.ClienteID, p.NombreProducto, p.Cantidad, p.Total)
+			p.GetID(),
+			p.GetClienteID(),
+			p.GetNombreProducto(),
+			p.GetCantidad(),
+			p.GetTotal(),
+		)
 	}
 }
 
+// Menú principal del sistema.
 func menu() {
 	for {
 		fmt.Println("\n================================")

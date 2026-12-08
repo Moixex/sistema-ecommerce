@@ -1,59 +1,87 @@
-
 package services
 
-import "sistema-ecommerce/models"
+import (
+	"errors"
+	"sistema-ecommerce/models"
+)
 
-func RegistrarProducto(productos []models.Producto, producto models.Producto) []models.Producto {
-	return append(productos, producto)
+// Registra un producto y comprueba que no exista su ID.
+func RegistrarProducto(productos []models.Producto, producto models.Producto) ([]models.Producto, error) {
+	for _, p := range productos {
+		if p.GetID() == producto.GetID() {
+			return productos, errors.New("el producto ya existe")
+		}
+	}
+
+	return append(productos, producto), nil
 }
 
+// Devuelve la lista de productos.
 func ListarProductos(productos []models.Producto) []models.Producto {
 	return productos
 }
 
-func BuscarProducto(productos []models.Producto, nombre string) (models.Producto, bool) {
+// Busca un producto por su nombre.
+func BuscarProducto(productos []models.Producto, nombre string) (models.Producto, error) {
 	for _, producto := range productos {
-		if producto.Nombre == nombre {
-			return producto, true
-		}
-	}
-	return models.Producto{}, false
-}
-
-func ActualizarInventario(productos []models.Producto, id int, stock int) ([]models.Producto, bool) {
-	nuevosProductos := make([]models.Producto, len(productos))
-	copy(nuevosProductos, productos)
-
-	for i, producto := range nuevosProductos {
-		if producto.ID == id && stock >= 0 {
-			nuevosProductos[i].Stock = stock
-			return nuevosProductos, true
+		if producto.GetNombre() == nombre {
+			return producto, nil
 		}
 	}
 
-	return productos, false
+	return models.Producto{}, errors.New("producto no encontrado")
 }
 
-func CrearPedido(productos []models.Producto, id int, cantidad int) ([]models.Producto, float64, bool) {
-	if cantidad <= 0 {
-		return productos, 0, false
+// Actualiza las existencias de un producto.
+func ActualizarInventario(productos []models.Producto, id int, stock int) ([]models.Producto, error) {
+	if stock < 0 {
+		return productos, errors.New("el stock no puede ser negativo")
 	}
 
 	nuevosProductos := make([]models.Producto, len(productos))
 	copy(nuevosProductos, productos)
 
-	for i, producto := range nuevosProductos {
-		if producto.ID == id {
-			if producto.Stock < cantidad {
-				return productos, 0, false
+	for i := range nuevosProductos {
+		if nuevosProductos[i].GetID() == id {
+			err := nuevosProductos[i].SetStock(stock)
+			if err != nil {
+				return productos, err
 			}
 
-			total := producto.Precio * float64(cantidad)
-			nuevosProductos[i].Stock -= cantidad
-
-			return nuevosProductos, total, true
+			return nuevosProductos, nil
 		}
 	}
 
-	return productos, 0, false
+	return productos, errors.New("producto no encontrado")
+}
+
+// Crea un pedido y descuenta las unidades del inventario.
+func CrearPedido(productos []models.Producto, id int, cantidad int) ([]models.Producto, float64, error) {
+	if cantidad <= 0 {
+		return productos, 0, errors.New("la cantidad debe ser mayor a cero")
+	}
+
+	nuevosProductos := make([]models.Producto, len(productos))
+	copy(nuevosProductos, productos)
+
+	for i := range nuevosProductos {
+		producto := nuevosProductos[i]
+
+		if producto.GetID() == id {
+			if producto.GetStock() < cantidad {
+				return productos, 0, errors.New("stock insuficiente")
+			}
+
+			total := producto.GetPrecio() * float64(cantidad)
+
+			err := nuevosProductos[i].SetStock(producto.GetStock() - cantidad)
+			if err != nil {
+				return productos, 0, err
+			}
+
+			return nuevosProductos, total, nil
+		}
+	}
+
+	return productos, 0, errors.New("producto no encontrado")
 }
