@@ -32,6 +32,21 @@ func BuscarProducto(productos []models.Producto, nombre string) (models.Producto
 	return models.Producto{}, errors.New("producto no encontrado")
 }
 
+// Busca un producto mediante su identificador.
+func BuscarProductoPorID(productos []models.Producto, id int) (models.Producto, error) {
+	if id <= 0 {
+		return models.Producto{}, errors.New("el ID debe ser mayor a cero")
+	}
+
+	for _, producto := range productos {
+		if producto.GetID() == id {
+			return producto, nil
+		}
+	}
+
+	return models.Producto{}, errors.New("producto no encontrado")
+}
+
 // Actualiza las existencias de un producto.
 func ActualizarInventario(productos []models.Producto, id int, stock int) ([]models.Producto, error) {
 	if stock < 0 {
