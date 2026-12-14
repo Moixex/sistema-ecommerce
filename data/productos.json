@@ -4,5 +4,11 @@
         "nombre": "Laptop",
         "precio": 500,
         "stock": 18
+    },
+    {
+        "id": 2,
+        "nombre": "Mouse",
+        "precio": 25,
+        "stock": 10
     }
 ]
